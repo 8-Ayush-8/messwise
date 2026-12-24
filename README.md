@@ -220,8 +220,8 @@ cd server && npm test
 cd client && npm test
 ```
 
-- **Server:** 114 tests for login, roles, date rules, input checks, sample data and the forecast. They use a temporary database, so real data is never changed. The first run downloads this test database and is slower.
-- **Client:** 30 tests for login, protected pages, RSVP and the dashboard.
+- **Server:** 118 tests for login, roles, date rules, input checks, sample data and the forecast. They use a temporary database, so real data is never changed. The first run downloads this test database and is slower.
+- **Client:** 31 tests for login, protected pages, RSVP and the dashboard.
 
 ## How I used Code0
 
@@ -267,7 +267,6 @@ I used the **Code0 (CodeZero)** extension in VS Code to plan, write and test the
 
 - The data is generated. Real hostel data is needed to know the true accuracy.
 - The forecast can be too low when few students have answered.
-- The hostel size is fixed at 60 in the code.
 - The app does not know meal times, so a student can still answer for a meal already served today.
 - If a weekday never appears in the history, the forecast treats it like a Sunday.
 - The login token is kept in `sessionStorage`, which could be read by a harmful script on the page.

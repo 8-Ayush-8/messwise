@@ -1,6 +1,6 @@
-const { HOSTEL_CAPACITY } = require('../config/constants');
 const RSVP = require('../models/RSVP');
 const { MEAL_TYPES, byDayAndMeal } = require('../models/fields');
+const { countStudents } = require('./studentService');
 
 // One RSVP per student and meal: sending it again changes the old answer.
 const save = (userId, { date, mealType, status }) =>
@@ -30,7 +30,7 @@ async function summary(date) {
     date,
     yes: await perMeal(countYes),
     answered: await perMeal(countAnswered),
-    capacity: HOSTEL_CAPACITY,
+    capacity: await countStudents(),
   };
 }
 

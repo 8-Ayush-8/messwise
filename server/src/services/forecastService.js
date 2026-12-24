@@ -1,16 +1,15 @@
 // Attendance forecast: multiple linear regression against a recent average.
-const { HOSTEL_CAPACITY } = require('../config/constants');
 const AttendanceLog = require('../models/AttendanceLog');
 const { byDayAndMeal } = require('../models/fields');
 const { todayInKolkata, formatDay } = require('../utils/date');
 const { fit, predict, FEATURE_COUNT } = require('../utils/regression');
 const { meanAbsoluteError } = require('../utils/mae');
 const rsvpService = require('./rsvpService');
+const { countStudents } = require('./studentService');
 
 const TRAIN_SHARE = 0.8;
 const RECENT_COUNT = 7;
 
-const clamp = (value) => Math.min(HOSTEL_CAPACITY, Math.max(0, value));
 const round = (value) => Math.round(value * 100) / 100;
 
 // Oldest 80% for training, newest 20% for testing.
@@ -28,7 +27,9 @@ function recentAverage(rows, mealType) {
 
 // rows: [{ date, mealType, yesCount, actualCount }]
 // target: { date, mealType, yesCount } - the meal to predict
-function buildForecast(rows, target) {
+// capacity: the number of students; no prediction goes above it
+function buildForecast(rows, target, capacity) {
+  const clamp = (value) => Math.min(capacity, Math.max(0, value));
   const { train, test } = splitByTime(rows);
   const trained = new Set(train.map((row) => row.mealType));
   const needed = [target.mealType, ...test.map((row) => row.mealType)];
@@ -100,7 +101,7 @@ async function getForecast(date, mealType) {
   }));
   const yesCount = await rsvpService.countYes(date, mealType);
 
-  return buildForecast(rows, { date: day, mealType, yesCount });
+  return buildForecast(rows, { date: day, mealType, yesCount }, await countStudents());
 }
 
 module.exports = { getForecast, buildForecast, splitByTime };

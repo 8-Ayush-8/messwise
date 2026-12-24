@@ -2,7 +2,6 @@
 const { Router } = require('express');
 const { body } = require('express-validator');
 const attendanceController = require('../controllers/attendanceController');
-const { HOSTEL_CAPACITY } = require('../config/constants');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { todayOrEarlierRule, mealTypeRule, rangeRules } = require('../middleware/rules');
 const { validate } = require('../middleware/validate');
@@ -11,8 +10,9 @@ const saveRules = [
   todayOrEarlierRule(),
   mealTypeRule(),
   body('actualCount')
-    .custom((value) => Number.isInteger(value) && value >= 0 && value <= HOSTEL_CAPACITY)
-    .withMessage(`actualCount must be a whole number from 0 to ${HOSTEL_CAPACITY}`),
+    // The upper limit is the student count, checked in the service.
+    .custom((value) => Number.isInteger(value) && value >= 0)
+    .withMessage('actualCount must be a whole number, 0 or more'),
   body('wasteKg')
     .custom((value) => Number.isFinite(value) && value >= 0)
     .withMessage('wasteKg must be a number, 0 or more'),

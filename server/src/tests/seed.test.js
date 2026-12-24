@@ -1,11 +1,15 @@
 const bcrypt = require('bcryptjs');
-const { HOSTEL_CAPACITY } = require('../config/constants');
 const AttendanceLog = require('../models/AttendanceLog');
 const Menu = require('../models/Menu');
 const Rating = require('../models/Rating');
 const RSVP = require('../models/RSVP');
 const User = require('../models/User');
-const { seedDatabase, DEMO_PASSWORD, MANAGER_EMAIL } = require('../services/seedService');
+const {
+  seedDatabase,
+  STUDENT_COUNT,
+  DEMO_PASSWORD,
+  MANAGER_EMAIL,
+} = require('../services/seedService');
 const { todayInKolkata, addDays } = require('../utils/date');
 const { startTestDB, clearTestDB, stopTestDB } = require('./helpers/db');
 
@@ -39,7 +43,7 @@ test('today is the date in Asia/Kolkata', () => {
 test('creates the expected number of records', async () => {
   expect(counts).toMatchObject({ users: 61, menus: 97, attendanceLogs: 270 });
   expect(await User.countDocuments({ role: 'manager' })).toBe(1);
-  expect(await User.countDocuments({ role: 'student' })).toBe(60);
+  expect(await User.countDocuments({ role: 'student' })).toBe(STUDENT_COUNT);
   expect(await RSVP.countDocuments()).toBe(counts.rsvps);
   expect(await Rating.countDocuments()).toBe(counts.ratings);
   expect(counts.ratings).toBeGreaterThan(0);
@@ -55,7 +59,7 @@ test('covers 90 past days and 7 days starting today', async () => {
 });
 
 test('about 90% of students answer, for past and upcoming meals alike', async () => {
-  const share = async (filter, meals) => (await RSVP.countDocuments(filter)) / (meals * 60);
+  const share = async (filter, meals) => (await RSVP.countDocuments(filter)) / (meals * STUDENT_COUNT);
   const past = await share({ date: { $lt: TODAY } }, 90 * 3);
   const upcoming = await share({ date: { $gte: TODAY } }, 7 * 3);
 
@@ -75,7 +79,7 @@ test('attendance never goes above the capacity, and matches the RSVPs', async ()
 
   for (const log of logs) {
     expect(log.actualCount).toBeGreaterThanOrEqual(0);
-    expect(log.actualCount).toBeLessThanOrEqual(HOSTEL_CAPACITY);
+    expect(log.actualCount).toBeLessThanOrEqual(STUDENT_COUNT);
     expect(log.expectedCount).toBe(yesByMeal.get(`${log.date.toISOString()} ${log.mealType}`));
   }
 });

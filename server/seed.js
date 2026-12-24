@@ -8,6 +8,7 @@ const mongoose = require('mongoose');
 const { connectDB } = require('./src/config/db');
 const {
   seedDatabase,
+  STUDENT_COUNT,
   DEMO_PASSWORD,
   MANAGER_EMAIL,
   studentEmail,
@@ -28,7 +29,7 @@ async function main() {
 
   console.table(counts);
   console.log(`Manager: ${MANAGER_EMAIL}`);
-  console.log(`Students: ${studentEmail(1)} to ${studentEmail(60)}`);
+  console.log(`Students: ${studentEmail(1)} to ${studentEmail(STUDENT_COUNT)}`);
   console.log(`Password for all: ${DEMO_PASSWORD}`);
 }
 

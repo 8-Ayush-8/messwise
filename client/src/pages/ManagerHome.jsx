@@ -96,7 +96,7 @@ export default function ManagerHome() {
 
       <section className="panel">
         <h2>Log attendance and waste</h2>
-        <AttendanceForm onSaved={refresh} />
+        <AttendanceForm capacity={forecasts.data?.[0].summary.capacity} onSaved={refresh} />
       </section>
     </div>
   );

@@ -1,6 +1,5 @@
 // Builds the demo data. The caller connects to the database first.
 const bcrypt = require('bcryptjs');
-const { HOSTEL_CAPACITY } = require('../config/constants');
 const AttendanceLog = require('../models/AttendanceLog');
 const { MEAL_TYPES } = require('../models/fields');
 const Menu = require('../models/Menu');
@@ -12,7 +11,7 @@ const { todayInKolkata, addDays } = require('../utils/date');
 const RANDOM_SEED = 20260101;
 const PAST_DAYS = 90;
 const UPCOMING_DAYS = 7; // today and the six days after it
-const STUDENT_COUNT = HOSTEL_CAPACITY;
+const STUDENT_COUNT = 60; // sample students only; registration is not limited
 // Share of students who RSVP, for past and upcoming meals alike.
 const ANSWER_RATE = 0.9;
 // For local demos only. Never use these accounts on a public server.
@@ -108,7 +107,7 @@ function buildData({ today, managerId, studentIds }) {
       const noShows = Math.round(yesCount * between(0, 0.15));
       const noise = Math.round(between(-2, 2));
       const actualCount = Math.min(
-        HOSTEL_CAPACITY,
+        STUDENT_COUNT,
         Math.max(0, yesCount + walkIns - noShows + noise)
       );
       const uneaten = Math.max(0, yesCount - actualCount);
@@ -174,4 +173,4 @@ async function seedDatabase({ now = new Date(), reset = false } = {}) {
   };
 }
 
-module.exports = { seedDatabase, DEMO_PASSWORD, MANAGER_EMAIL, studentEmail };
+module.exports = { seedDatabase, STUDENT_COUNT, DEMO_PASSWORD,MANAGER_EMAIL, studentEmail };
