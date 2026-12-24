@@ -16,4 +16,16 @@ function todayInKolkata(now = new Date()) {
 // Works for days stored at midnight UTC.
 const addDays = (date, days) => new Date(date.getTime() + days * DAY_MS);
 
-module.exports = { todayInKolkata, addDays };
+// A stored day as "YYYY-MM-DD".
+const formatDay = (date) => date.toISOString().slice(0, 10);
+
+// A database filter for the days from "from" to "to". Both ends are optional.
+function dateRange(from, to) {
+  if (!from && !to) return {};
+  const range = {};
+  if (from) range.$gte = new Date(from);
+  if (to) range.$lte = new Date(to);
+  return { date: range };
+}
+
+module.exports = { todayInKolkata, addDays, formatDay, dateRange };

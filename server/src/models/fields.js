@@ -12,8 +12,12 @@ function toDay(value) {
   return date;
 }
 
-const dayField = { type: Date, required: true, set: toDay };
+// Sorts oldest day first; within a day breakfast, lunch, dinner.
+const byDayAndMeal = (a, b) =>
+  a.date - b.date || MEAL_TYPES.indexOf(a.mealType) - MEAL_TYPES.indexOf(b.mealType);
+
+const dayField ={ type: Date, required: true, set: toDay };
 const mealTypeField = { type: String, enum: MEAL_TYPES, required: true };
 const userRefField = { type: require('mongoose').Schema.Types.ObjectId, ref: 'User', required: true };
 
-module.exports = { MEAL_TYPES, toDay, dayField, mealTypeField, userRefField };
+module.exports = { MEAL_TYPES, byDayAndMeal, toDay,dayField, mealTypeField, userRefField };
