@@ -6,6 +6,8 @@ Hostel kitchens often cook without knowing how many students will come. In MessW
 
 ![Manager dashboard with RSVP counts and predicted attendance](docs/screenshots/manager-dashboard.png)
 
+**Live demo:** https://messwise-bpdo.onrender.com (the first login can take about a minute, because the free server sleeps when idle)
+
 > All data shown here is generated sample data, not real hostel data.
 
 ## Contents
@@ -277,7 +279,7 @@ I used the **Code0 (CodeZero)** extension in VS Code to plan, write and test the
 - The login token is kept in `sessionStorage`, which could be read by a harmful script on the page.
 - There is no limit on repeated login attempts.
 - The sample students share one demo password that is in the source code, so they must only be used with sample data.
-- The app runs locally and is not deployed online.
+- The live demo runs on a free server that sleeps when idle, so the first login can be slow.
 
 ## License
 
