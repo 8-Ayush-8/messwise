@@ -6,9 +6,9 @@ import { MEAL_LABELS, MEAL_TYPES } from '../utils/meals';
 import ErrorMessage from './ErrorMessage';
 import FormField from './FormField';
 
-const CAPACITY = 60; // the server enforces the real limit
-
-export default function AttendanceForm({ onSaved }) {
+// capacity is the number of students. It is missing until the summary has
+// loaded; the server checks the limit either way.
+export default function AttendanceForm({ capacity, onSaved }) {
   const today = todayInKolkata();
   const [date, setDate] = useState(today);
   const [mealType, setMealType] = useState('lunch');
@@ -65,7 +65,7 @@ export default function AttendanceForm({ onSaved }) {
         type="number"
         inputMode="numeric"
         min={0}
-        max={CAPACITY}
+        max={capacity}
         step={1}
         value={actualCount}
         onChange={(e) => setActualCount(e.target.value)}

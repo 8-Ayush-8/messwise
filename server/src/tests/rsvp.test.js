@@ -1,6 +1,7 @@
 const RSVP = require('../models/RSVP');
 const { as, day } = require('./helpers/api');
 const { startTestDB, clearTestDB, stopTestDB } = require('./helpers/db');
+const { addStudents } = require('./helpers/students');
 
 beforeAll(startTestDB, 120000);
 afterEach(async () => {
@@ -76,7 +77,21 @@ test('the manager sees the yes count per meal', async () => {
   const res = await as('manager').get(`/api/rsvp/summary?date=${day(1)}`);
   expect(res.body.yes).toEqual({ breakfast: 0, lunch: 2, dinner: 1 });
   expect(res.body.answered).toEqual({ breakfast: 0, lunch: 3, dinner: 1 });
-  expect(res.body.capacity).toBe(60);
+});
+
+test('the summary capacity rises when a new student registers', async () => {
+  await addStudents(2);
+  const manager = as('manager');
+  const capacity = async () =>
+    (await manager.get(`/api/rsvp/summary?date=${day(1)}`)).body.capacity;
+  expect(await capacity()).toBe(2);
+
+  const res = await as(null)
+    .post('/api/auth/register')
+    .send({ name: 'New', email: 'new@example.com', password: 'password123' });
+
+  expect(res.status).toBe(201);
+  expect(await capacity()).toBe(3);
 });
 
 test.each([{ status: 'maybe' }, { mealType: 'snack' }, { date: 'tomorrow' }, { date: undefined }])(

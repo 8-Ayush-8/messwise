@@ -2,11 +2,11 @@ const mongoose = require('mongoose');
 const AttendanceLog = require('../models/AttendanceLog');
 const RSVP = require('../models/RSVP');
 const { buildForecast, splitByTime } = require('../services/forecastService');
-const { HOSTEL_CAPACITY } = require('../config/constants');
 const { addDays, todayInKolkata } = require('../utils/date');
 const { fit, predict } = require('../utils/regression');
 const { as, day } = require('./helpers/api');
 const { startTestDB, clearTestDB, stopTestDB } = require('./helpers/db');
+const { addStudents } = require('./helpers/students');
 
 beforeAll(startTestDB, 120000);
 afterEach(clearTestDB);
@@ -27,6 +27,7 @@ function history(days = 20) {
 }
 
 const target = { date: addDays(todayInKolkata(), 1), mealType: 'lunch', yesCount: 30 };
+const CAPACITY = 100; // well above the history, unless a test says otherwise
 
 // The same rows, with the attendance of the newest 20% changed.
 function changeTestRows(rows, change) {
@@ -45,8 +46,8 @@ describe('time split', () => {
 
   test('changing test rows does not change what the scoring models predict', () => {
     const rows = history();
-    const before = buildForecast(rows, target);
-    const after = buildForecast(changeTestRows(rows, () => 1), target);
+    const before = buildForecast(rows, target, CAPACITY);
+    const after = buildForecast(changeTestRows(rows, () => 1), target, CAPACITY);
     const predictions = (f) => f.testRows.map((r) => [r.regression, r.baseline]);
 
     expect(predictions(after)).toEqual(predictions(before));
@@ -58,8 +59,8 @@ describe('time split', () => {
     const changed = changeTestRows(rows, (row) => row.actualCount - 15);
     // Same weekday as yesterday, so that this weekday is among the changed rows.
     const meal = { ...target, date: addDays(todayInKolkata(), 6) };
-    const before = buildForecast(rows, meal);
-    const after = buildForecast(changed, meal);
+    const before = buildForecast(rows, meal, CAPACITY);
+    const after = buildForecast(changed, meal, CAPACITY);
 
     expect(before.prediction.regression).toBeCloseTo(35, 1); // 30 yes + 5
     expect(after.prediction.regression).toBeLessThan(before.prediction.regression - 1);
@@ -72,14 +73,14 @@ describe('time split', () => {
 describe('results', () => {
   test('the baseline is the last 7 rows of the same meal', () => {
     const rows = history().map((row) => ({ ...row, actualCount: row.mealType === 'lunch' ? 40 : 10 }));
-    const result = buildForecast(rows, target);
+    const result = buildForecast(rows, target, CAPACITY);
 
     expect(result.prediction.baseline).toBe(40);
     expect(result.mae.baseline).toBe(0);
   });
 
   test('regression beats the average when attendance follows the yes count', () => {
-    const result = buildForecast(history(), target);
+    const result = buildForecast(history(), target, CAPACITY);
 
     expect(result).toMatchObject({ enoughData: true, better: 'regression', trainCount: 48, testCount: 12 });
     expect(result.mae.regression).toBeCloseTo(0, 1);
@@ -93,11 +94,23 @@ describe('results', () => {
   });
 
   test.each([
-    [1000, HOSTEL_CAPACITY],
+    [1000, CAPACITY],
     [-1000, 0],
   ])('a yes count of %i is kept at %i', (yesCount, limit) => {
-    const result = buildForecast(history(), { ...target, yesCount });
+    const result = buildForecast(history(), { ...target, yesCount }, CAPACITY);
     expect(result.prediction.regression).toBe(limit);
+  });
+
+  test.each([20, 75])('no prediction or test row goes above a capacity of %i', (capacity) => {
+    const result = buildForecast(history(), { ...target, yesCount: 1000 }, capacity);
+    const values = [result, ...result.testRows].flatMap((r) =>
+      r.prediction
+        ? [r.prediction.regression, r.prediction.baseline]
+        : [r.regression, r.baseline]
+    );
+
+    expect(result.prediction.regression).toBe(capacity);
+    expect(Math.max(...values)).toBeLessThanOrEqual(capacity);
   });
 
   test.each([
@@ -105,7 +118,7 @@ describe('results', () => {
     ['only 4 days', history(4)],
     ['a meal that was never logged', history().filter((row) => row.mealType !== 'lunch')],
   ])('says there is not enough data with %s', (_, rows) => {
-    const result = buildForecast(rows, target);
+    const result = buildForecast(rows, target, CAPACITY);
     expect(result).toEqual({ enoughData: false, message: expect.stringContaining('Not enough data') });
   });
 });
@@ -138,6 +151,16 @@ describe('GET /api/forecast', () => {
     const res = await as('manager').get(url());
     expect(res.status).toBe(200);
     expect(res.body.enoughData).toBe(false);
+  });
+
+  test('the limit follows the number of students', async () => {
+    await save(history()); // recent attendance is well above 10
+    await addStudents(10);
+    const manager = as('manager');
+    expect((await manager.get(url())).body.prediction.baseline).toBe(10);
+
+    await addStudents(5);
+    expect((await manager.get(url())).body.prediction.baseline).toBe(15);
   });
 
   test('uses the yes RSVPs and only logs before the asked date', async () => {

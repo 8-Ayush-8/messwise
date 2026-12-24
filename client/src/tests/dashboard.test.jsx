@@ -18,7 +18,7 @@ const today = todayInKolkata();
 const summary = (answered) => ({
   yes: { breakfast: 30, lunch: 41, dinner: 35 },
   answered: { breakfast: 54, lunch: answered, dinner: 48 },
-  capacity: 60,
+  capacity: 75,
 });
 const forecast = {
   enoughData: true,
@@ -57,16 +57,20 @@ describe('dashboard', () => {
     const lunches = await cards('Lunch');
 
     expect(lunches).toHaveLength(2);
-    for (const text of ['41 students', '40 of 60', '44 students', '39 students']) {
+    for (const text of ['41 students', '40 of 75','44 students', '39 students']) {
       expect(within(lunches[0]).getByText(text)).toBeTruthy();
     }
     expect(getForecast).toHaveBeenCalledTimes(6);
   });
 
-  test('warns only when fewer than 80% (48 of 60) have answered', async () => {
+  test('warns only when fewer than 80% (60 of 75) have answered', async () => {
+    rsvpSummary.mockResolvedValue({
+      ...summary(59),
+      answered: { breakfast: 70, lunch: 59, dinner: 60 },
+    });
     render(<ManagerHome />);
-    const [lunch] = await cards('Lunch'); // 40 answered
-    const [dinner] = await cards('Dinner'); // 48 answered
+    const [lunch] = await cards('Lunch'); // 59 answered
+    const [dinner] = await cards('Dinner'); // 60 answered
 
     expect(within(lunch).getByText(/may be too low/)).toBeTruthy();
     expect(within(dinner).queryByText(/may be too low/)).toBeNull();
@@ -98,6 +102,13 @@ describe('dashboard', () => {
     rsvpSummary.mockResolvedValue(summary(50));
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await cards('Lunch')).toHaveLength(2);
+  });
+
+  test('the attendance maximum is the capacity from the summary', async () => {
+    render(<ManagerHome />);
+    await cards('Lunch');
+
+    expect(screen.getByLabelText('Students who ate').getAttribute('max')).toBe('75');
   });
 
   test('logging attendance saves numbers and refreshes', async () => {

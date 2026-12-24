@@ -1,8 +1,11 @@
 const AttendanceLog = require('../models/AttendanceLog');
 const { as, day } = require('./helpers/api');
 const { startTestDB, clearTestDB, stopTestDB } = require('./helpers/db');
+const { addStudents } = require('./helpers/students');
 
 beforeAll(startTestDB, 120000);
+// Attendance cannot be above the number of students, so there must be some.
+beforeEach(() => addStudents(50));
 afterEach(clearTestDB);
 afterAll(stopTestDB);
 
@@ -31,7 +34,7 @@ test.each([
 });
 
 test.each([
-  { actualCount: 61 },
+  { actualCount: 51 },
   { actualCount: -1 },
   { actualCount: 10.5 },
   { actualCount: '40' },
@@ -41,6 +44,20 @@ test.each([
 ])('refuses %p', async (change) => {
   const res = await as('manager').post(URL).send(log(change));
   expect(res.status).toBe(400);
+});
+
+test('with 61 students, 61 is saved and 62 is refused', async () => {
+  await addStudents(11); // 50 + 11 = 61; the manager is not counted
+  const manager = as('manager');
+
+  expect((await manager.post(URL).send(log({ actualCount: 61 }))).status).toBe(200);
+  const res = await manager.post(URL).send(log({ actualCount: 62 }));
+
+  expect(res.status).toBe(400);
+  expect(res.body.error.message).toBe(
+    'actualCount cannot be more than the number of students (61)'
+  );
+  expect((await AttendanceLog.findOne()).actualCount).toBe(61);
 });
 
 test('counts expectedCount from yes RSVPs and ignores the client value', async () => {

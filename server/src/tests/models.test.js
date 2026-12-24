@@ -4,7 +4,6 @@ const Menu = require('../models/Menu');
 const RSVP = require('../models/RSVP');
 const Rating = require('../models/Rating');
 const AttendanceLog = require('../models/AttendanceLog');
-const { HOSTEL_CAPACITY } = require('../config/constants');
 const { startTestDB, clearTestDB, stopTestDB } = require('./helpers/db');
 
 beforeAll(startTestDB, 120000); // the first run downloads MongoDB
@@ -61,13 +60,11 @@ describe('unique indexes', () => {
 });
 
 describe('value limits', () => {
-  test('actualCount may equal the hostel capacity', async () => {
-    await expect(
-      AttendanceLog.create(log({ actualCount: HOSTEL_CAPACITY }))
-    ).resolves.toBeDefined();
+  test('actualCount has no fixed maximum in the model', async () => {
+    await expect(AttendanceLog.create(log({ actualCount: 500 }))).resolves.toBeDefined();
   });
 
-  test.each([HOSTEL_CAPACITY + 1, -1, 10.5])('actualCount %p is rejected', async (actualCount) => {
+  test.each([-1, 10.5])('actualCount %p is rejected', async (actualCount) => {
     await expect(AttendanceLog.create(log({ actualCount }))).rejects.toThrow('actualCount');
   });
 
