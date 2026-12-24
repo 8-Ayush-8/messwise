@@ -13,6 +13,8 @@ const RANDOM_SEED = 20260101;
 const PAST_DAYS = 90;
 const UPCOMING_DAYS = 7; // today and the six days after it
 const STUDENT_COUNT = HOSTEL_CAPACITY;
+// Share of students who RSVP, for past and upcoming meals alike.
+const ANSWER_RATE = 0.9;
 // For local demos only. Never use these accounts on a public server.
 const DEMO_PASSWORD = 'MessWise123';
 const MANAGER_EMAIL = 'manager@messwise.test';
@@ -78,13 +80,11 @@ function buildData({ today, managerId, studentIds }) {
 
     for (const mealType of MEAL_TYPES) {
       const share = turnout(date.getUTCDay(), mealType) + between(-0.07, 0.07);
-      // Fewer students have answered for meals that are still to come.
-      const answerRate = isPast ? 0.9 : 0.6;
       let yesCount = 0;
       let silentCount = 0;
 
       for (const user of studentIds) {
-        if (random() >= answerRate) {
+        if (random() >= ANSWER_RATE) {
           silentCount += 1;
           continue;
         }

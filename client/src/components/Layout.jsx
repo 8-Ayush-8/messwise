@@ -1,7 +1,7 @@
-import { Outlet } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
-// Header with the logout button, shown around the logged-in pages.
+// Header, manager menu and sample-data note around the logged-in pages.
 export default function Layout() {
   const { user, logout } = useAuth();
 
@@ -16,9 +16,18 @@ export default function Layout() {
           <button type="button" className="secondary" onClick={logout}>
             Log out
           </button>
+          {user.role === 'manager' && (
+            <nav aria-label="Manager">
+              <NavLink to="/manager" end>
+                Dashboard
+              </NavLink>
+              <NavLink to="/manager/menus">Menus</NavLink>
+            </nav>
+          )}
         </header>
       )}
       <main className="page">
+        {user && <p className="note">Sample data: the figures here are for demonstration.</p>}
         <Outlet />
       </main>
     </>

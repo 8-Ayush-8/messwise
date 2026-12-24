@@ -2,7 +2,7 @@ const { Router } = require('express');
 const { body, query } = require('express-validator');
 const ratingController = require('../controllers/ratingController');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { dayRule, todayOrEarlierRule, mealTypeRule } = require('../middleware/rules');
+const { dayRule, todayOrEarlierRule, mealTypeRule, rangeRules } = require('../middleware/rules');
 const { validate } = require('../middleware/validate');
 const { MEAL_TYPES } = require('../models/fields');
 
@@ -31,6 +31,7 @@ const router = Router();
 router.use(authenticate);
 
 router.post('/', requireRole('student'), validate(saveRules), ratingController.save);
-router.get('/', requireRole('manager'), validate(filterRules), ratingController.averages);
+router.get('/me', requireRole('student'), validate(rangeRules), ratingController.listMine);
+router.get('/', requireRole('manager'),validate(filterRules), ratingController.averages);
 
 module.exports = router;

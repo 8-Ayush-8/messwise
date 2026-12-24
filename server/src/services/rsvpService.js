@@ -1,3 +1,4 @@
+const { HOSTEL_CAPACITY } = require('../config/constants');
 const RSVP = require('../models/RSVP');
 const { MEAL_TYPES, byDayAndMeal } = require('../models/fields');
 
@@ -14,12 +15,22 @@ const listMine = async (userId) => (await RSVP.find({ user: userId })).sort(byDa
 const countYes = (date, mealType) =>
   RSVP.countDocuments({ date: new Date(date), mealType, status: 'yes' });
 
-// The yes count for each meal on one day.
+// How many students have answered (yes or no) for one meal.
+const countAnswered = (date, mealType) =>
+  RSVP.countDocuments({ date: new Date(date), mealType });
+
+// For each meal on one day: how many said yes, and how many answered at all.
 async function summary(date) {
-  const counts = await Promise.all(MEAL_TYPES.map((mealType) => countYes(date, mealType)));
+  const perMeal = async (count) => {
+    const counts = await Promise.all(MEAL_TYPES.map((mealType) => count(date, mealType)));
+    return Object.fromEntries(MEAL_TYPES.map((mealType, i) => [mealType, counts[i]]));
+  };
+
   return {
     date,
-    yes: Object.fromEntries(MEAL_TYPES.map((mealType, i) => [mealType, counts[i]])),
+    yes: await perMeal(countYes),
+    answered: await perMeal(countAnswered),
+    capacity: HOSTEL_CAPACITY,
   };
 }
 

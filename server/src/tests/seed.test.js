@@ -54,6 +54,17 @@ test('covers 90 past days and 7 days starting today', async () => {
   expect(await AttendanceLog.countDocuments({ date: { $gte: TODAY } })).toBe(0);
 });
 
+test('about 90% of students answer, for past and upcoming meals alike', async () => {
+  const share = async (filter, meals) => (await RSVP.countDocuments(filter)) / (meals * 60);
+  const past = await share({ date: { $lt: TODAY } }, 90 * 3);
+  const upcoming = await share({ date: { $gte: TODAY } }, 7 * 3);
+
+  for (const value of [past, upcoming]) {
+    expect(value).toBeGreaterThan(0.87);
+    expect(value).toBeLessThan(0.93);
+  }
+});
+
 test('attendance never goes above the capacity, and matches the RSVPs', async () => {
   const logs = await AttendanceLog.find().lean();
   const yes = await RSVP.aggregate([

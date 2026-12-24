@@ -1,6 +1,6 @@
 const Rating = require('../models/Rating');
 const { byDayAndMeal } = require('../models/fields');
-const { formatDay } = require('../utils/date');
+const { formatDay, dateRange } = require('../utils/date');
 
 // One rating per student and meal: sending it again replaces the old one.
 const save = (userId, { date, mealType, score, comment = '' }) =>
@@ -9,6 +9,10 @@ const save = (userId, { date, mealType, score, comment = '' }) =>
     { score, comment },
     { upsert: true, returnDocument: 'after', runValidators: true }
   );
+
+// A student's own ratings, optionally for a range of days.
+const listMine = async (userId, { from, to }) =>
+  (await Rating.find({ user: userId, ...dateRange(from, to) })).sort(byDayAndMeal);
 
 // Average score and number of ratings for each day and meal.
 async function averages({ date, mealType }) {
@@ -38,4 +42,4 @@ async function averages({ date, mealType }) {
     }));
 }
 
-module.exports = { save, averages };
+module.exports = { save, listMine, averages };

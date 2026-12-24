@@ -45,6 +45,18 @@ test('rating again replaces the old rating', async () => {
   expect(await Rating.countDocuments()).toBe(1);
 });
 
+test('a student sees only their own ratings, by date range', async () => {
+  const student = as('student');
+  await student.post('/api/ratings').send(rating({ date: day(-10) }));
+  await student.post('/api/ratings').send(rating({ score: 5 }));
+  await as('student').post('/api/ratings').send(rating());
+
+  const res = await student.get(`/api/ratings/me?from=${day(-6)}&to=${day(0)}`);
+  expect(res.body.ratings).toHaveLength(1);
+  expect(res.body.ratings[0].score).toBe(5);
+  expect((await as('manager').get('/api/ratings/me')).status).toBe(403);
+});
+
 test('the manager sees averages per day and meal, with filters', async () => {
   for (const score of [5, 4, 4]) await as('student').post('/api/ratings').send(rating({ score }));
   await as('student').post('/api/ratings').send(rating({ date: day(-1), mealType: 'dinner' }));

@@ -75,6 +75,8 @@ test('the manager sees the yes count per meal', async () => {
 
   const res = await as('manager').get(`/api/rsvp/summary?date=${day(1)}`);
   expect(res.body.yes).toEqual({ breakfast: 0, lunch: 2, dinner: 1 });
+  expect(res.body.answered).toEqual({ breakfast: 0, lunch: 3, dinner: 1 });
+  expect(res.body.capacity).toBe(60);
 });
 
 test.each([{ status: 'maybe' }, { mealType: 'snack' }, { date: 'tomorrow' }, { date: undefined }])(

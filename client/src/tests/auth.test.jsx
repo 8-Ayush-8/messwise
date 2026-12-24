@@ -7,6 +7,17 @@ import AppRoutes from '../routes/AppRoutes';
 import { getToken, saveToken } from '../utils/token';
 
 vi.mock('../api/auth');
+// The home pages load data. It never arrives here: only the routing is tested.
+vi.mock('../api/menu', () => ({ listMenus: () => new Promise(() => {}) }));
+vi.mock('../api/rsvp', () => ({
+  myRsvps: () => new Promise(() => {}),
+  rsvpSummary: () => new Promise(() => {}),
+}));
+vi.mock('../api/ratings', () => ({ myRatings: () => new Promise(() => {}) }));
+vi.mock('../api/manager', () => ({
+  getForecast: () => new Promise(() => {}),
+  listAttendance: () => new Promise(() => {}),
+}));
 
 const student = { name: 'Asha', role: 'student' };
 const manager = { name: 'Ravi', role: 'manager' };
@@ -39,9 +50,10 @@ describe('protected routes', () => {
   });
 
   test.each([
-    [student, '/manager', 'Student home'],
-    [manager, '/student', 'Manager home'],
-    [student, '/login', 'Student home'],
+    [student, '/manager', 'Mess menu'],
+    [student, '/manager/menus', 'Mess menu'],
+    [manager, '/student', 'Manager dashboard'],
+    [student, '/login', 'Mess menu'],
   ])('%o opening %s lands on %s', async (user, path, expected) => {
     saveToken('t');
     meRequest.mockResolvedValue({ user });
@@ -73,7 +85,7 @@ describe('protected routes', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Cannot reach the server');
     expect(getToken()).toBe('t');
     click('Try again');
-    expect(await heading('Student home')).toBeTruthy();
+    expect(await heading('Mess menu')).toBeTruthy();
   });
 });
 
@@ -85,7 +97,7 @@ describe('login, register and logout', () => {
     type('Password', 'password123');
     click('Log in');
 
-    expect(await heading('Manager home')).toBeTruthy();
+    expect(await heading('Manager dashboard')).toBeTruthy();
     expect(getToken()).toBe('abc');
 
     click('Log out');
@@ -113,7 +125,7 @@ describe('login, register and logout', () => {
     type(/^Password/, 'password123');
     click('Register');
 
-    expect(await heading('Student home')).toBeTruthy();
+    expect(await heading('Mess menu')).toBeTruthy();
     expect(getToken()).toBe('new');
   });
 });
