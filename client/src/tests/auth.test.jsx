@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { loginRequest, meRequest, registerRequest } from '../api/auth';
+import http from '../api/http';
 import { AuthProvider } from '../context/AuthContext';
 import AppRoutes from '../routes/AppRoutes';
 import { getToken, saveToken } from '../utils/token';
@@ -114,6 +115,35 @@ describe('login, register and logout', () => {
 
     expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password');
     expect(getToken()).toBeNull();
+  });
+
+  test('a slow login says the server is waking up after 5 seconds', async () => {
+    let fail;
+    loginRequest.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    open('/login');
+    type('Email', 'ravi@example.com');
+    type('Password', 'password123');
+    vi.useFakeTimers();
+    const waking = () => screen.queryByText(/The server is waking up/);
+
+    try {
+      click('Log in');
+      await act(() => vi.advanceTimersByTimeAsync(4999));
+      expect(waking()).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(waking().textContent).toBe(
+        'The server is waking up. This can take about a minute.'
+      );
+
+      await act(async () => fail(httpError(401, 'Wrong email or password')));
+      expect(waking()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('requests wait up to 90 seconds', () => {
+    expect(http.defaults.timeout).toBe(90000);
   });
 
   test('register logs the new student in', async () => {

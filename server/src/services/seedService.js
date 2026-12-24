@@ -14,10 +14,33 @@ const UPCOMING_DAYS = 7; // today and the six days after it
 const STUDENT_COUNT = 60; // sample students only; registration is not limited
 // Share of students who RSVP, for past and upcoming meals alike.
 const ANSWER_RATE = 0.9;
-// For local demos only. Never use these accounts on a public server.
+// For sample accounts only. It is public, so on a public server give the manager
+// a private password with MANAGER_PASSWORD.
 const DEMO_PASSWORD = 'MessWise123';
 const MANAGER_EMAIL = 'manager@messwise.test';
 const studentEmail = (n) => `student${String(n).padStart(2, '0')}@messwise.test`;
+
+// The private manager password, or the demo one if none is given. A password
+// that cannot be used is an error: falling back would leave the public one.
+function managerPasswordOr(managerPassword) {
+  if (!managerPassword) return DEMO_PASSWORD;
+  // bcrypt ignores everything after 72 bytes.
+  if (managerPassword.length < 12 || Buffer.byteLength(managerPassword) > 72) {
+    throw new Error('MANAGER_PASSWORD must be at least 12 characters and at most 72 bytes');
+  }
+  return managerPassword;
+}
+
+// The login details to print after seeding. The private password is never shown.
+function loginSummary(hasManagerPassword) {
+  return [
+    `Manager: ${MANAGER_EMAIL}`,
+    `Students: ${studentEmail(1)} to ${studentEmail(STUDENT_COUNT)}`,
+    ...(hasManagerPassword
+      ? [`Student password: ${DEMO_PASSWORD}`, 'Manager password: from MANAGER_PASSWORD']
+      : [`Password for all: ${DEMO_PASSWORD}`]),
+  ];
+}
 
 const DISHES = {
   breakfast: ['Poha', 'Upma', 'Idli Sambar', 'Aloo Paratha', 'Bread Butter', 'Boiled Eggs', 'Tea', 'Banana'],
@@ -130,7 +153,10 @@ function buildData({ today, managerId, studentIds }) {
 const MODELS = [User, Menu, RSVP, Rating, AttendanceLog];
 
 // Refuses to touch a database that has data, unless reset is true.
-async function seedDatabase({ now = new Date(), reset = false } = {}) {
+async function seedDatabase({ now = new Date(), reset = false, managerPassword } = {}) {
+  // Checked first, so that a bad value deletes and writes nothing.
+  const forManager = managerPasswordOr(managerPassword);
+
   if (reset) {
     await Promise.all(MODELS.map((model) => model.deleteMany({})));
   } else {
@@ -143,7 +169,12 @@ async function seedDatabase({ now = new Date(), reset = false } = {}) {
 
   const password = await bcrypt.hash(DEMO_PASSWORD, 10);
   const users = await User.insertMany([
-    { name: 'Mess Manager', email: MANAGER_EMAIL, password, role: 'manager' },
+    {
+      name: 'Mess Manager',
+      email: MANAGER_EMAIL,
+      password: await bcrypt.hash(forManager, 10),
+      role: 'manager',
+    },
     ...Array.from({ length: STUDENT_COUNT }, (_, i) => ({
       name: `Student ${i + 1}`,
       email: studentEmail(i + 1),
@@ -173,4 +204,11 @@ async function seedDatabase({ now = new Date(), reset = false } = {}) {
   };
 }
 
-module.exports = { seedDatabase, STUDENT_COUNT, DEMO_PASSWORD,MANAGER_EMAIL, studentEmail };
+module.exports = {
+  seedDatabase,
+  loginSummary,
+  STUDENT_COUNT,
+  DEMO_PASSWORD,
+  MANAGER_EMAIL,
+  studentEmail,
+};

@@ -3,7 +3,7 @@ import { getToken } from '../utils/token';
 
 const http = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5001/api',
-  timeout: 10000,
+  timeout: 90000, // a sleeping demo server can take about a minute to wake
 });
 
 // Adds the login token to every request.

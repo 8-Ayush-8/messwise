@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorMessage from '../components/ErrorMessage';
 import FormField from '../components/FormField';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../utils/errorMessage';
+
+const SLOW_AFTER_MS = 5000;
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -11,6 +13,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  // Explains a long wait: a sleeping server has to start before it can answer.
+  useEffect(() => {
+    if (!busy) return undefined;
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [busy]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -50,6 +63,9 @@ export default function LoginPage() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
+      <div role="status">
+        {slow && <p className="hint">The server is waking up. This can take about a minute.</p>}
+      </div>
       <p className="hint">
         New student? <Link to="/register">Create an account</Link>
       </p>
