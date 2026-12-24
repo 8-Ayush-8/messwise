@@ -26,7 +26,7 @@ Hostel kitchens often cook without knowing how many students will come. In MessW
 
 **Students**
 
-- Register, log in and log out
+- Register, log in and log out. There is no limit on the number of students
 - See the menu for today and the next 6 days
 - Answer Yes or No for each meal, and change the answer later
 - Rate recent meals from 1 to 5, with an optional comment
@@ -37,7 +37,7 @@ Hostel kitchens often cook without knowing how many students will come. In MessW
 - Get a warning when fewer than 80% of students have answered
 - Compare the forecast with a simple recent average
 - See food waste for the last 30 days
-- Log actual attendance and food waste
+- Log actual attendance and food waste. The count cannot be higher than the number of registered students
 - Add, edit and delete menus
 
 ## Technologies
@@ -131,8 +131,6 @@ node seed.js
 This creates 1 manager, 60 students, 97 days of menus, RSVPs, ratings and 90 days of attendance.
 To move the dates forward later, run `node seed.js --reset`. **This deletes all MessWise data in that database first.**
 
-When it finishes, `node seed.js` prints the demo password in the terminal.
-
 **A private manager password.** Before seeding a database for a public demo, set `MANAGER_PASSWORD` to at least 12 characters (and at most 72 bytes). Only the manager account uses it; students keep the demo password. It is never printed. If it is set but too short or too long, the script stops without changing anything. If it is not set, the manager uses the demo password too. On a database that already has data, a new value takes effect only with `node seed.js --reset`.
 
 ## Run the app
@@ -181,6 +179,7 @@ The server uses **multiple linear regression**, written in plain JavaScript in [
 1. **Measure:** the oldest 80% of attendance logs are used to train, and the newest 20% to test.
 2. **Compare:** the regression is compared with the average of the last 7 training meals of the same type.
 3. **Predict:** the regression is then trained again on all the history to predict the chosen meal.
+4. **Limit:** a prediction is never below 0 or above the number of registered students.
 
 Result on the sample data (24 December 2026):
 
@@ -246,13 +245,7 @@ I used the **Code0 (CodeZero)** extension in VS Code to plan, write and test the
 
 ![Known answer check for the regression and MAE](docs/screenshots/code0-maths-check.png)
 
-### 3. Database models and login
-
-- **How it helped:** Code0 created five models, the login API and their tests.
-- **What I checked:** I ran the tests. They cover sending the role "manager" during sign-up, repeated emails and attendance above 60.
-- **Outcome:** all 28 tests at that stage passed.
-
-### 4. Debugging the tests
+### 3. Debugging the tests
 
 - **How it helped:** every database test failed at first. Code0 found that Jest could not run the way the MongoDB driver loads the `os` module.
 - **What I checked:** the change affected only the test helper, not the app.
@@ -260,7 +253,7 @@ I used the **Code0 (CodeZero)** extension in VS Code to plan, write and test the
 
 ![The change that fixed the database tests](docs/screenshots/code0-debug-fix.png)
 
-### 5. Forecast API and dashboard
+### 4. Forecast API and dashboard
 
 - **How it helped:** Code0 built the forecast API, the charts and the student and manager pages. It also noticed that upcoming meals in the sample data had too few answers, which made predictions too low.
 - **What I checked:** I asked for the model to be trained again on all the history before predicting, and I checked both pages in the browser.
@@ -268,14 +261,22 @@ I used the **Code0 (CodeZero)** extension in VS Code to plan, write and test the
 
 ![The forecast change I asked for in the plan](docs/screenshots/code0-forecast-change.png)
 
+### 5. Hostel size from the database
+
+- **How it helped:** the hostel size was fixed at 60 in the code. I asked Code0 to use the number of registered students instead. It changed the attendance check, the forecast limit and the dashboard, and added tests.
+- **What I checked:** I read the plan before approving it and ran all the tests. In the browser, 62 was refused when there were 61 students. After I registered one more student, the dashboard total changed from 61 to 62.
+- **Outcome:** all 118 server tests and 31 client tests at that stage passed, and the limit now grows with registrations.
+
 ## Known limitations
 
 - The data is generated. Real hostel data is needed to know the true accuracy.
 - The forecast can be too low when few students have answered.
+- Only registered students are counted, so a meal eaten by unregistered guests cannot be logged above that number.
 - The app does not know meal times, so a student can still answer for a meal already served today.
 - If a weekday never appears in the history, the forecast treats it like a Sunday.
 - The login token is kept in `sessionStorage`, which could be read by a harmful script on the page.
 - There is no limit on repeated login attempts.
+- The sample students share one demo password that is in the source code, so they must only be used with sample data.
 - The app runs locally and is not deployed online.
 
 ## License
