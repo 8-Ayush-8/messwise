@@ -6,6 +6,8 @@ const RSVP = require('../models/RSVP');
 const User = require('../models/User');
 const {
   seedDatabase,
+  loginSummary,
+  studentEmail,
   STUDENT_COUNT,
   DEMO_PASSWORD,
   MANAGER_EMAIL,
@@ -97,6 +99,52 @@ test('demo accounts have a hashed password that works', async () => {
   const manager = await User.findOne({ email: MANAGER_EMAIL }).select('+password');
   expect(manager.password).not.toBe(DEMO_PASSWORD);
   expect(await bcrypt.compare(DEMO_PASSWORD, manager.password)).toBe(true);
+});
+
+const passwordWorks = async (email, password) => {
+  const user = await User.findOne({ email }).select('+password');
+  return bcrypt.compare(password, user.password);
+};
+
+describe('MANAGER_PASSWORD', () => {
+  const PRIVATE = 'private-pass-1234';
+
+  test('is used for the manager only', async () => {
+    await seedDatabase({ now: NOW, reset: true, managerPassword: PRIVATE });
+
+    expect(await passwordWorks(MANAGER_EMAIL, PRIVATE)).toBe(true);
+    expect(await passwordWorks(MANAGER_EMAIL, DEMO_PASSWORD)).toBe(false);
+    for (const n of [1, STUDENT_COUNT]) {
+      expect(await passwordWorks(studentEmail(n), DEMO_PASSWORD)).toBe(true);
+      expect(await passwordWorks(studentEmail(n), PRIVATE)).toBe(false);
+    }
+  });
+
+  test('when empty, the manager keeps the demo password', async () => {
+    await seedDatabase({ now: NOW, reset: true, managerPassword: '' });
+    expect(await passwordWorks(MANAGER_EMAIL, DEMO_PASSWORD)).toBe(true);
+  });
+
+  test.each([
+    ['too short', 'elevenchars'],
+    ['too long', 'x'.repeat(73)],
+  ])('when %s, stops before deleting anything', async (_, managerPassword) => {
+    const before = await User.findOne({ email: MANAGER_EMAIL });
+    const attempt = seedDatabase({ now: NOW, reset: true, managerPassword });
+
+    await expect(attempt).rejects.toThrow('MANAGER_PASSWORD must be');
+    await expect(attempt).rejects.not.toThrow(managerPassword);
+    expect((await User.findById(before._id)).email).toBe(MANAGER_EMAIL);
+  });
+
+  test('the printed lines never show the private password', () => {
+    const lines = loginSummary(true);
+
+    expect(lines).toContain('Manager password: from MANAGER_PASSWORD');
+    expect(lines).toContain(`Student password: ${DEMO_PASSWORD}`);
+    expect(lines.join('\n')).not.toContain(PRIVATE);
+    expect(loginSummary(false)).toContain(`Password for all: ${DEMO_PASSWORD}`);
+  });
 });
 
 test('refuses to seed a database that has data', async () => {

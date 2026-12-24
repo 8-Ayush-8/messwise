@@ -111,6 +111,7 @@ cp client/.env.example client/.env
 | `PORT` | Server port. The default is 5001 |
 | `MONGO_URI` | Your MongoDB connection link |
 | `JWT_SECRET` | A long random text used to sign login tokens |
+| `MANAGER_PASSWORD` | Optional. A private password for the sample manager account, used by `node seed.js` |
 
 You can create a secret with:
 
@@ -129,6 +130,10 @@ node seed.js
 
 This creates 1 manager, 60 students, 97 days of menus, RSVPs, ratings and 90 days of attendance.
 To move the dates forward later, run `node seed.js --reset`. **This deletes all MessWise data in that database first.**
+
+When it finishes, `node seed.js` prints the demo password in the terminal.
+
+**A private manager password.** Before seeding a database for a public demo, set `MANAGER_PASSWORD` to at least 12 characters (and at most 72 bytes). Only the manager account uses it; students keep the demo password. It is never printed. If it is set but too short or too long, the script stops without changing anything. If it is not set, the manager uses the demo password too. On a database that already has data, a new value takes effect only with `node seed.js --reset`.
 
 ## Run the app
 
@@ -150,10 +155,10 @@ Open http://localhost:5173 and log in with a demo account:
 
 | Role | Email | Password |
 |---|---|---|
-| Student | `student01@messwise.test` | `MessWise123` |
-| Manager | `manager@messwise.test` | `MessWise123` |
+| Student | `student01@messwise.test` | `....` |
+| Manager | `manager@messwise.test` | `....` |
 
-These accounts are for local demos only.
+`node seed.js` prints the demo password in the terminal when it finishes. If you set `MANAGER_PASSWORD`, use that for the manager instead. These accounts are for demos only.
 
 ## Screenshots
 
@@ -220,8 +225,8 @@ cd server && npm test
 cd client && npm test
 ```
 
-- **Server:** 118 tests for login, roles, date rules, input checks, sample data and the forecast. They use a temporary database, so real data is never changed. The first run downloads this test database and is slower.
-- **Client:** 31 tests for login, protected pages, RSVP and the dashboard.
+- **Server:** 123 tests for login, roles, date rules, input checks, sample data and the forecast. They use a temporary database, so real data is never changed. The first run downloads this test database and is slower.
+- **Client:** 33 tests for login, protected pages, RSVP and the dashboard.
 
 ## How I used Code0
 
