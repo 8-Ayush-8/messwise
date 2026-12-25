@@ -151,7 +151,7 @@ cd client
 npm run dev
 ```
 
-Open http://localhost:5173 and log in with a demo account:
+
 
 | Role | Email | Password |
 |---|---|---|
